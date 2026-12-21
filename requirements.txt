@@ -6,3 +6,4 @@ seaborn
 xgboost
 ipykernel
 pyyaml
+pandera[pandas]

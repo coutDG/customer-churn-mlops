@@ -1,0 +1,43 @@
+columns:
+  customerID: str
+  gender: str
+  SeniorCitizen: int
+  Partner: str
+  Dependents: str
+  tenure: int
+  PhoneService: str
+  MultipleLines: str
+  InternetService: str
+  OnlineSecurity: str
+  OnlineBackup: str
+  DeviceProtection: str
+  TechSupport: str
+  StreamingTV: str
+  StreamingMovies: str
+  Contract: str
+  PaperlessBilling: str
+  PaymentMethod: str
+  MonthlyCharges: float
+  TotalCharges: float
+  Churn: str
+
+unique_columns:
+  - customerID
+
+non_negative_columns:
+  - tenure
+  - MonthlyCharges
+  - TotalCharges
+
+allowed_values:
+  gender: [Male, Female]
+  SeniorCitizen: [0, 1]
+  Partner: ["Yes", "No"]
+  Dependents: ["Yes", "No"]
+  PhoneService: ["Yes", "No"]
+  PaperlessBilling: ["Yes", "No"]
+  Contract:
+    - Month-to-month
+    - One year
+    - Two year
+  Churn: ["Yes", "No"]

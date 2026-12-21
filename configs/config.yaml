@@ -6,3 +6,9 @@ data_ingestion:
 logging:
   log_dir: logs
   level: INFO
+
+data_validation:
+  input_path: data/raw/customers.csv
+  output_path: data/validated/customers.csv
+  schema_path: configs/schema.yaml
+  report_path: artifacts/validation/report.json

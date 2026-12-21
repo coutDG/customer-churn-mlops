@@ -20,3 +20,6 @@ class ConfigurationManager:
 
     def get_logging_config(self):
         return self.config["logging"]
+    
+    def get_data_validation_config(self):
+        return self.config["data_validation"]
