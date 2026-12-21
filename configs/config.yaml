@@ -1,0 +1,8 @@
+data_ingestion:
+  source_path: data/source/customers.csv
+  output_dir: data/raw
+  output_filename: customers.csv
+
+logging:
+  log_dir: logs
+  level: INFO

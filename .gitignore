@@ -26,3 +26,7 @@ mlruns/
 # Build files
 build/
 dist/
+
+
+# Generated logs
+logs/
