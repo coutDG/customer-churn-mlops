@@ -41,3 +41,9 @@ class ConfigurationManager:
 
     def get_model_training_params(self):
         return self.params["model_training"]
+    
+    def get_model_evaluation_config(self):
+        return self.config["model_evaluation"]
+
+    def get_model_evaluation_params(self):
+        return self.params["model_evaluation"]

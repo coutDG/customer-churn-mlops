@@ -26,3 +26,10 @@ model_training:
   preprocessor_path: artifacts/preprocessing/preprocessor.joblib
   model_dir: artifacts/models
   metrics_path: artifacts/models/training_metrics.json
+
+
+model_evaluation:
+  test_path: data/processed/test.csv
+  model_dir: artifacts/models
+  training_metrics_path: artifacts/models/training_metrics.json
+  evaluation_dir: artifacts/evaluation
