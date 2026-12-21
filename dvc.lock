@@ -1,0 +1,217 @@
+schema: '2.0'
+stages:
+  data_ingestion:
+    cmd: python -m churn.components.data_ingestion
+    deps:
+    - path: configs/config.yaml
+      hash: md5
+      md5: 3915607e38745d9a206b289e55d8ddb5
+      size: 1028
+    - path: data/source/customers.csv
+      hash: md5
+      md5: 0f9de68e012bd3aed5fa7cdc9fc421af
+      size: 977501
+    - path: src/churn/components/data_ingestion.py
+      hash: md5
+      md5: 3152924a196ff0f21bc5f8e40b3f62d2
+      size: 1466
+    - path: src/churn/configuration.py
+      hash: md5
+      md5: 9ae1a1e1b44c51fd27f0d20c6ed0557b
+      size: 1443
+    - path: src/churn/utils/logger.py
+      hash: md5
+      md5: 66cc579ff258df27bbaf8bf2d32f43d7
+      size: 632
+    outs:
+    - path: data/raw/customers.csv
+      hash: md5
+      md5: 0f9de68e012bd3aed5fa7cdc9fc421af
+      size: 977501
+  data_validation:
+    cmd: python -m churn.components.data_validation
+    deps:
+    - path: configs/config.yaml
+      hash: md5
+      md5: 3915607e38745d9a206b289e55d8ddb5
+      size: 1028
+    - path: configs/schema.yaml
+      hash: md5
+      md5: 42f77bc4b6a03acee9cad40dd214844e
+      size: 834
+    - path: data/raw/customers.csv
+      hash: md5
+      md5: 0f9de68e012bd3aed5fa7cdc9fc421af
+      size: 977501
+    - path: src/churn/components/data_validation.py
+      hash: md5
+      md5: 4a80a168a43d0370d7b3c09bc6a2a0d0
+      size: 3991
+    - path: src/churn/configuration.py
+      hash: md5
+      md5: 9ae1a1e1b44c51fd27f0d20c6ed0557b
+      size: 1443
+    - path: src/churn/utils/logger.py
+      hash: md5
+      md5: 66cc579ff258df27bbaf8bf2d32f43d7
+      size: 632
+    outs:
+    - path: artifacts/validation/report.json
+      hash: md5
+      md5: 3d695b603bcd7328daf674926a21ac41
+      size: 120
+    - path: data/validated/customers.csv
+      hash: md5
+      md5: 5be892b2d81a46003d7f6f49a2aed3df
+      size: 978922
+  feature_engineering:
+    cmd: python -m churn.components.feature_engineering
+    deps:
+    - path: configs/config.yaml
+      hash: md5
+      md5: 3915607e38745d9a206b289e55d8ddb5
+      size: 1028
+    - path: data/validated/customers.csv
+      hash: md5
+      md5: 5be892b2d81a46003d7f6f49a2aed3df
+      size: 978922
+    - path: src/churn/components/feature_engineering.py
+      hash: md5
+      md5: 6087b621cf02795eb887031c4b56e2a6
+      size: 5471
+    - path: src/churn/configuration.py
+      hash: md5
+      md5: 9ae1a1e1b44c51fd27f0d20c6ed0557b
+      size: 1443
+    - path: src/churn/utils/logger.py
+      hash: md5
+      md5: 66cc579ff258df27bbaf8bf2d32f43d7
+      size: 632
+    params:
+      params.yaml:
+        feature_engineering:
+          test_size: 0.2
+          random_state: 42
+          target_column: Churn
+          drop_columns:
+          - customerID
+          numerical_features:
+          - tenure
+          - MonthlyCharges
+          - TotalCharges
+          binary_features:
+          - SeniorCitizen
+    outs:
+    - path: artifacts/preprocessing/metadata.json
+      hash: md5
+      md5: 08b72b9ee57b7edc61fca6e15cf52b35
+      size: 786
+    - path: artifacts/preprocessing/preprocessor.joblib
+      hash: md5
+      md5: 1731d47292249f110a7c6e0155af1d38
+      size: 1280
+    - path: data/processed/test.csv
+      hash: md5
+      md5: ac020a37d10b95fa0d00b6d748866378
+      size: 178930
+    - path: data/processed/train.csv
+      hash: md5
+      md5: fe26dee9f314acb62fa4c23bbf38009a
+      size: 713846
+  model_training:
+    cmd: python -m churn.components.model_training
+    deps:
+    - path: artifacts/preprocessing/preprocessor.joblib
+      hash: md5
+      md5: 1731d47292249f110a7c6e0155af1d38
+      size: 1280
+    - path: configs/config.yaml
+      hash: md5
+      md5: 3915607e38745d9a206b289e55d8ddb5
+      size: 1028
+    - path: data/processed/train.csv
+      hash: md5
+      md5: fe26dee9f314acb62fa4c23bbf38009a
+      size: 713846
+    - path: src/churn/components/model_training.py
+      hash: md5
+      md5: 8833129c14763ca6baad9c76ce031bd2
+      size: 5482
+    - path: src/churn/configuration.py
+      hash: md5
+      md5: 9ae1a1e1b44c51fd27f0d20c6ed0557b
+      size: 1443
+    - path: src/churn/utils/logger.py
+      hash: md5
+      md5: 66cc579ff258df27bbaf8bf2d32f43d7
+      size: 632
+    params:
+      params.yaml:
+        model_training:
+          random_state: 42
+          cv_folds: 5
+          selection_metric: f1
+          logistic_regression:
+            max_iter: 1000
+            C: 1.0
+            class_weight: balanced
+          random_forest:
+            n_estimators: 150
+            max_depth: 10
+            min_samples_split: 5
+            class_weight: balanced
+          xgboost:
+            n_estimators: 200
+            max_depth: 4
+            learning_rate: 0.1
+            eval_metric: logloss
+    outs:
+    - path: artifacts/models
+      hash: md5
+      md5: 610deece8d40efb641119da35c71342e.dir
+      size: 8717061
+      nfiles: 4
+  model_evaluation:
+    cmd: python -m churn.components.model_evaluation
+    deps:
+    - path: artifacts/models
+      hash: md5
+      md5: 610deece8d40efb641119da35c71342e.dir
+      size: 8717061
+      nfiles: 4
+    - path: configs/config.yaml
+      hash: md5
+      md5: 3915607e38745d9a206b289e55d8ddb5
+      size: 1028
+    - path: data/processed/test.csv
+      hash: md5
+      md5: ac020a37d10b95fa0d00b6d748866378
+      size: 178930
+    - path: src/churn/components/model_evaluation.py
+      hash: md5
+      md5: 5ec995748c943449dc8bff85e2961ba7
+      size: 6883
+    - path: src/churn/configuration.py
+      hash: md5
+      md5: 9ae1a1e1b44c51fd27f0d20c6ed0557b
+      size: 1443
+    - path: src/churn/utils/logger.py
+      hash: md5
+      md5: 66cc579ff258df27bbaf8bf2d32f43d7
+      size: 632
+    params:
+      params.yaml:
+        model_evaluation:
+          prediction_threshold: 0.5
+          thresholds:
+            accuracy: 0.7
+            precision: 0.45
+            recall: 0.65
+            f1: 0.6
+            roc_auc: 0.75
+    outs:
+    - path: artifacts/evaluation
+      hash: md5
+      md5: 03913e93ed45f7ad1b3d4fe7b9cc1bd0.dir
+      size: 82134
+      nfiles: 4

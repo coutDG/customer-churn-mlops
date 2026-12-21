@@ -1,0 +1,68 @@
+stages:
+  data_ingestion:
+    cmd: python -m churn.components.data_ingestion
+    deps:
+      - data/source/customers.csv
+      - src/churn/components/data_ingestion.py
+      - src/churn/configuration.py
+      - src/churn/utils/logger.py
+      - configs/config.yaml
+    outs:
+      - data/raw/customers.csv
+
+  data_validation:
+    cmd: python -m churn.components.data_validation
+    deps:
+      - data/raw/customers.csv
+      - src/churn/components/data_validation.py
+      - src/churn/configuration.py
+      - src/churn/utils/logger.py
+      - configs/config.yaml
+      - configs/schema.yaml
+    outs:
+      - data/validated/customers.csv
+      - artifacts/validation/report.json
+
+  feature_engineering:
+    cmd: python -m churn.components.feature_engineering
+    deps:
+      - data/validated/customers.csv
+      - src/churn/components/feature_engineering.py
+      - src/churn/configuration.py
+      - src/churn/utils/logger.py
+      - configs/config.yaml
+    params:
+      - feature_engineering
+    outs:
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - artifacts/preprocessing/preprocessor.joblib
+      - artifacts/preprocessing/metadata.json
+
+  model_training:
+    cmd: python -m churn.components.model_training
+    deps:
+      - data/processed/train.csv
+      - artifacts/preprocessing/preprocessor.joblib
+      - src/churn/components/model_training.py
+      - src/churn/configuration.py
+      - src/churn/utils/logger.py
+      - configs/config.yaml
+    params:
+      - model_training
+    outs:
+      - artifacts/models
+
+  model_evaluation:
+    cmd: python -m churn.components.model_evaluation
+    deps:
+      - data/processed/test.csv
+      - artifacts/models
+      - src/churn/components/model_evaluation.py
+      - src/churn/configuration.py
+      - src/churn/utils/logger.py
+      - configs/config.yaml
+    params:
+      - model_evaluation
+    outs:
+      - artifacts/evaluation

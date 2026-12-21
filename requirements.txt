@@ -7,3 +7,4 @@ xgboost
 ipykernel
 pyyaml
 pandera[pandas]
+dvc[s3]
