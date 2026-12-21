@@ -12,3 +12,10 @@ data_validation:
   output_path: data/validated/customers.csv
   schema_path: configs/schema.yaml
   report_path: artifacts/validation/report.json
+
+feature_engineering:
+  input_path: data/validated/customers.csv
+  train_path: data/processed/train.csv
+  test_path: data/processed/test.csv
+  preprocessor_path: artifacts/preprocessing/preprocessor.joblib
+  metadata_path: artifacts/preprocessing/metadata.json

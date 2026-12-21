@@ -1,0 +1,15 @@
+feature_engineering:
+  test_size: 0.2
+  random_state: 42
+  target_column: Churn
+
+  drop_columns:
+    - customerID
+
+  numerical_features:
+    - tenure
+    - MonthlyCharges
+    - TotalCharges
+
+  binary_features:
+    - SeniorCitizen

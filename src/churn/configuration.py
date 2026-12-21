@@ -7,19 +7,31 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 class ConfigurationManager:
 
-    def __init__(self, config_path=None):
+    def __init__(self, config_path=None, params_path=None):
 
         if config_path is None:
             config_path = PROJECT_ROOT / "configs" / "config.yaml"
 
+        if params_path is None:
+            params_path = PROJECT_ROOT / "params.yaml"
+
         with open(config_path, "r", encoding="utf-8") as file:
             self.config = yaml.safe_load(file)
+
+        with open(params_path, "r", encoding="utf-8") as file:
+            self.params = yaml.safe_load(file)
 
     def get_data_ingestion_config(self):
         return self.config["data_ingestion"]
 
     def get_logging_config(self):
         return self.config["logging"]
-    
+
     def get_data_validation_config(self):
         return self.config["data_validation"]
+
+    def get_feature_engineering_config(self):
+        return self.config["feature_engineering"]
+
+    def get_feature_engineering_params(self):
+        return self.params["feature_engineering"]
