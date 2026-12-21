@@ -15,8 +15,6 @@ __pycache__/
 .ipynb_checkpoints/
 
 # Data and generated artifacts
-data/
-artifacts/
 mlruns/
 
 # Testing
@@ -30,3 +28,5 @@ dist/
 
 # Generated logs
 logs/
+
+
