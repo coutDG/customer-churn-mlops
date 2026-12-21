@@ -1,0 +1,28 @@
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.egg-info/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data and generated artifacts
+data/
+artifacts/
+mlruns/
+
+# Testing
+.pytest_cache/
+.coverage
+
+# Build files
+build/
+dist/
