@@ -35,3 +35,9 @@ class ConfigurationManager:
 
     def get_feature_engineering_params(self):
         return self.params["feature_engineering"]
+
+    def get_model_training_config(self):
+        return self.config["model_training"]
+
+    def get_model_training_params(self):
+        return self.params["model_training"]

@@ -19,3 +19,10 @@ feature_engineering:
   test_path: data/processed/test.csv
   preprocessor_path: artifacts/preprocessing/preprocessor.joblib
   metadata_path: artifacts/preprocessing/metadata.json
+
+
+model_training:
+  train_path: data/processed/train.csv
+  preprocessor_path: artifacts/preprocessing/preprocessor.joblib
+  model_dir: artifacts/models
+  metrics_path: artifacts/models/training_metrics.json
