@@ -6,7 +6,6 @@ from pathlib import Path
 
 import joblib
 
-
 logger = logging.getLogger(__name__)
 
 
