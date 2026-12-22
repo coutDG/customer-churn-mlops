@@ -8,3 +8,12 @@ ipykernel
 pyyaml
 pandera[pandas]
 dvc[s3]
+mlflow
+dagshub
+python-dotenv
+fastapi
+uvicorn
+pydantic
+streamlit
+requests
+pandas

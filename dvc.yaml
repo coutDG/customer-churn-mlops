@@ -39,15 +39,23 @@ stages:
       - artifacts/preprocessing/preprocessor.joblib
       - artifacts/preprocessing/metadata.json
 
+
   model_training:
     cmd: python -m churn.components.model_training
     deps:
+      - data/source/customers.csv
       - data/processed/train.csv
       - artifacts/preprocessing/preprocessor.joblib
+      - artifacts/preprocessing/metadata.json
+      - artifacts/validation/report.json
       - src/churn/components/model_training.py
       - src/churn/configuration.py
       - src/churn/utils/logger.py
+      - src/churn/utils/experiment_tracker.py
       - configs/config.yaml
+      - configs/schema.yaml
+      - params.yaml
+      - requirements.txt
     params:
       - model_training
     outs:
@@ -61,7 +69,9 @@ stages:
       - src/churn/components/model_evaluation.py
       - src/churn/configuration.py
       - src/churn/utils/logger.py
+      - src/churn/utils/experiment_tracker.py
       - configs/config.yaml
+      - requirements.txt
     params:
       - model_evaluation
     outs:

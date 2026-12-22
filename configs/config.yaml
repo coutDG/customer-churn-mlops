@@ -33,3 +33,20 @@ model_evaluation:
   model_dir: artifacts/models
   training_metrics_path: artifacts/models/training_metrics.json
   evaluation_dir: artifacts/evaluation
+
+model_registration:
+  evaluation_report_path: artifacts/evaluation/evaluation_report.json
+  registration_report_path: artifacts/registry/registration_report.json
+  registered_model_name: customer-churn-model
+  candidate_alias: candidate
+  champion_alias: champion
+
+model_serving:
+  registered_model_name: customer-churn-model
+  model_alias: champion
+
+
+model_export:
+  registered_model_name: customer-churn-model
+  model_alias: champion
+  export_dir: deployment/models

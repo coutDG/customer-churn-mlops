@@ -1,12 +1,13 @@
-# Virtual environment
-.venv/
-
-# Python cache
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
 *.egg-info/
 
-# Secrets
+# Virtual environments
+.venv/
+venv/
+
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
@@ -14,19 +15,42 @@ __pycache__/
 # Jupyter
 .ipynb_checkpoints/
 
-# Data and generated artifacts
-mlruns/
+# MLflow
+/mlflow_storage/
+/mlruns/
+/mlartifacts/
+/mlflow.db
+/mlflow.db-*
 
-# Testing
+# Exported deployment models
+/deployment/models/
+
+# Generated registry reports
+/artifacts/registry/
+
+# Temporary development files
+/sample_customers.csv
+/mlflow_connection_test.py
+/mlflow_demo.py
+
+# Logs
+logs/
+*.log
+
+# Testing and linting
 .pytest_cache/
+.ruff_cache/
 .coverage
+htmlcov/
 
 # Build files
 build/
 dist/
 
+# IDE
+.vscode/
+.idea/
 
-# Generated logs
-logs/
-
-
+# Operating system
+.DS_Store
+Thumbs.db

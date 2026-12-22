@@ -121,26 +121,54 @@ stages:
   model_training:
     cmd: python -m churn.components.model_training
     deps:
+    - path: artifacts/preprocessing/metadata.json
+      hash: md5
+      md5: 08b72b9ee57b7edc61fca6e15cf52b35
+      size: 786
     - path: artifacts/preprocessing/preprocessor.joblib
       hash: md5
       md5: 1731d47292249f110a7c6e0155af1d38
       size: 1280
+    - path: artifacts/validation/report.json
+      hash: md5
+      md5: 3d695b603bcd7328daf674926a21ac41
+      size: 120
     - path: configs/config.yaml
       hash: md5
       md5: 3915607e38745d9a206b289e55d8ddb5
       size: 1028
+    - path: configs/schema.yaml
+      hash: md5
+      md5: 42f77bc4b6a03acee9cad40dd214844e
+      size: 834
     - path: data/processed/train.csv
       hash: md5
       md5: fe26dee9f314acb62fa4c23bbf38009a
       size: 713846
+    - path: data/source/customers.csv
+      hash: md5
+      md5: 0f9de68e012bd3aed5fa7cdc9fc421af
+      size: 977501
+    - path: params.yaml
+      hash: md5
+      md5: 6c6f679c455740aba8a9ee8cad707320
+      size: 789
+    - path: requirements.txt
+      hash: md5
+      md5: 6cb3c135330bb62be2a0f3a41134d17a
+      size: 136
     - path: src/churn/components/model_training.py
       hash: md5
-      md5: 8833129c14763ca6baad9c76ce031bd2
-      size: 5482
+      md5: 971b02841a5f6e2cbc55abb09f9cfbb3
+      size: 13604
     - path: src/churn/configuration.py
       hash: md5
       md5: 9ae1a1e1b44c51fd27f0d20c6ed0557b
       size: 1443
+    - path: src/churn/utils/experiment_tracker.py
+      hash: md5
+      md5: 82f301b53a42151dbed3ba41942d00c6
+      size: 1678
     - path: src/churn/utils/logger.py
       hash: md5
       md5: 66cc579ff258df27bbaf8bf2d32f43d7
@@ -168,16 +196,16 @@ stages:
     outs:
     - path: artifacts/models
       hash: md5
-      md5: 610deece8d40efb641119da35c71342e.dir
-      size: 8717061
+      md5: a877ba579791b5b71989f7d5b4be28bc.dir
+      size: 8717600
       nfiles: 4
   model_evaluation:
     cmd: python -m churn.components.model_evaluation
     deps:
     - path: artifacts/models
       hash: md5
-      md5: 610deece8d40efb641119da35c71342e.dir
-      size: 8717061
+      md5: a877ba579791b5b71989f7d5b4be28bc.dir
+      size: 8717600
       nfiles: 4
     - path: configs/config.yaml
       hash: md5
@@ -187,14 +215,22 @@ stages:
       hash: md5
       md5: ac020a37d10b95fa0d00b6d748866378
       size: 178930
+    - path: requirements.txt
+      hash: md5
+      md5: 6cb3c135330bb62be2a0f3a41134d17a
+      size: 136
     - path: src/churn/components/model_evaluation.py
       hash: md5
-      md5: 5ec995748c943449dc8bff85e2961ba7
-      size: 6883
+      md5: 56eb8e76ea9a32b033144c8e88331d0d
+      size: 12801
     - path: src/churn/configuration.py
       hash: md5
       md5: 9ae1a1e1b44c51fd27f0d20c6ed0557b
       size: 1443
+    - path: src/churn/utils/experiment_tracker.py
+      hash: md5
+      md5: 82f301b53a42151dbed3ba41942d00c6
+      size: 1678
     - path: src/churn/utils/logger.py
       hash: md5
       md5: 66cc579ff258df27bbaf8bf2d32f43d7
@@ -212,6 +248,6 @@ stages:
     outs:
     - path: artifacts/evaluation
       hash: md5
-      md5: 03913e93ed45f7ad1b3d4fe7b9cc1bd0.dir
-      size: 82134
+      md5: 1342b3472ac55d3680c0c364e99f854f.dir
+      size: 94867
       nfiles: 4

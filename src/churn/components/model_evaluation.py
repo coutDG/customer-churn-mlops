@@ -1,6 +1,9 @@
+
 import json
+
 import joblib
 import pandas as pd
+import mlflow
 import matplotlib
 
 matplotlib.use("Agg")
@@ -25,6 +28,11 @@ from churn.configuration import (
 
 from churn.utils.logger import get_logger
 
+from churn.utils.experiment_tracker import (
+    setup_mlflow,
+    get_file_hash
+)
+
 
 logger = get_logger(__name__)
 
@@ -33,9 +41,13 @@ class ModelEvaluation:
 
     def __init__(self, config, params):
 
-        self.test_path = PROJECT_ROOT / config["test_path"]
+        self.test_path = (
+            PROJECT_ROOT / config["test_path"]
+        )
 
-        self.model_dir = PROJECT_ROOT / config["model_dir"]
+        self.model_dir = (
+            PROJECT_ROOT / config["model_dir"]
+        )
 
         self.training_metrics_path = (
             PROJECT_ROOT / config["training_metrics_path"]
@@ -47,108 +59,257 @@ class ModelEvaluation:
 
         self.params = params
 
-        self.evaluation_dir.mkdir(
+        self.prediction_threshold = params[
+            "prediction_threshold"
+        ]
+
+        self.thresholds = params["thresholds"]
+
+    def save_json(self, data, path):
+
+        path.parent.mkdir(
             parents=True,
             exist_ok=True
         )
 
-    def save_json(self, data, filename):
+        with open(
+            path,
+            "w",
+            encoding="utf-8"
+        ) as file:
 
-        path = self.evaluation_dir / filename
-
-        with open(path, "w", encoding="utf-8") as file:
             json.dump(data, file, indent=4)
 
-    def calculate_metrics(self, y_true, y_pred, y_prob):
+    def calculate_metrics(
+        self,
+        y_test,
+        y_pred,
+        y_prob
+    ):
 
         return {
             "accuracy": float(
-                accuracy_score(y_true, y_pred)
+                accuracy_score(y_test, y_pred)
             ),
+
             "precision": float(
                 precision_score(
-                    y_true, y_pred, zero_division=0
+                    y_test,
+                    y_pred,
+                    zero_division=0
                 )
             ),
+
             "recall": float(
                 recall_score(
-                    y_true, y_pred, zero_division=0
+                    y_test,
+                    y_pred,
+                    zero_division=0
                 )
             ),
+
             "f1": float(
                 f1_score(
-                    y_true, y_pred, zero_division=0
+                    y_test,
+                    y_pred,
+                    zero_division=0
                 )
             ),
+
             "roc_auc": float(
-                roc_auc_score(y_true, y_prob)
+                roc_auc_score(y_test, y_prob)
             )
         }
 
     def check_thresholds(self, metrics):
 
-        thresholds = self.params["thresholds"]
+        threshold_checks = {}
 
-        checks = {}
+        for metric_name, required in self.thresholds.items():
 
-        for metric, minimum in thresholds.items():
+            actual = metrics[metric_name]
 
-            checks[metric] = {
-                "actual": metrics[metric],
-                "required": minimum,
-                "passed": metrics[metric] >= minimum
+            threshold_checks[metric_name] = {
+                "actual": actual,
+                "required": required,
+                "passed": bool(actual >= required)
             }
 
         accepted = all(
             check["passed"]
-            for check in checks.values()
+            for check in threshold_checks.values()
         )
 
-        return accepted, checks
+        return threshold_checks, accepted
 
-    def save_plots(self, y_true, y_pred, y_prob):
+    def save_plots(
+        self,
+        y_test,
+        y_pred,
+        y_prob
+    ):
 
+        # -----------------------------
         # Confusion matrix
+        # -----------------------------
+
+        fig, ax = plt.subplots(figsize=(7, 6))
+
         ConfusionMatrixDisplay.from_predictions(
-            y_true,
+            y_test,
             y_pred,
-            labels=[0, 1],
             display_labels=["No Churn", "Churn"],
-            cmap="Blues"
+            cmap="Blues",
+            ax=ax
         )
 
-        plt.title("Customer Churn Confusion Matrix")
-        plt.tight_layout()
+        ax.set_title("Customer Churn Confusion Matrix")
 
-        plt.savefig(
+        fig.tight_layout()
+
+        fig.savefig(
             self.evaluation_dir / "confusion_matrix.png",
             dpi=150
         )
 
-        plt.close()
+        plt.close(fig)
 
+        # -----------------------------
         # ROC curve
+        # -----------------------------
+
+        fig, ax = plt.subplots(figsize=(7, 6))
+
         RocCurveDisplay.from_predictions(
-            y_true,
-            y_prob
+            y_test,
+            y_prob,
+            name="Selected Model",
+            ax=ax
         )
 
-        plt.plot(
+        ax.plot(
             [0, 1],
             [0, 1],
             linestyle="--",
-            color="gray"
+            color="gray",
+            label="Random Classifier"
         )
 
-        plt.title("Receiver Operating Characteristic")
-        plt.tight_layout()
+        ax.set_title("Customer Churn ROC Curve")
 
-        plt.savefig(
+        ax.legend()
+
+        fig.tight_layout()
+
+        fig.savefig(
             self.evaluation_dir / "roc_curve.png",
             dpi=150
         )
 
-        plt.close()
+        plt.close(fig)
+
+    def log_evaluation(
+        self,
+        run_id,
+        evaluation_report
+    ):
+
+        setup_mlflow()
+
+        # Reopen the selected model's training run
+        with mlflow.start_run(run_id=run_id):
+
+            # -----------------------------
+            # 1. Held-out test metrics
+            # -----------------------------
+
+            for name, value in (
+                evaluation_report["metrics"].items()
+            ):
+
+                mlflow.log_metric(
+                    f"test_{name}",
+                    float(value)
+                )
+
+            # -----------------------------
+            # 2. Evaluation configuration
+            # -----------------------------
+
+            # Log mutable evaluation settings as metrics
+            # because MLflow parameters are immutable.
+
+            mlflow.log_metrics({
+                "prediction_threshold": float(
+                    evaluation_report[
+                        "prediction_threshold"
+                    ]
+                ),
+                "test_samples": float(
+                    evaluation_report["test_samples"]
+                )
+            })
+
+            # -----------------------------
+            # 3. Test dataset fingerprint
+            # -----------------------------
+
+            mlflow.set_tag(
+                "test_data_sha256",
+                get_file_hash(self.test_path)
+            )
+
+            # -----------------------------
+            # 4. Acceptance thresholds
+            # -----------------------------
+
+            for name, check in (
+                evaluation_report["threshold_checks"].items()
+            ):
+
+                mlflow.log_metric(
+                    f"required_{name}",
+                    float(check["required"])
+                )
+
+                mlflow.log_metric(
+                    f"passed_{name}",
+                    float(check["passed"])
+                )
+
+            # -----------------------------
+            # 5. Model acceptance status
+            # -----------------------------
+
+            mlflow.set_tags({
+                "model_status": evaluation_report["status"],
+                "model_accepted": str(
+                    evaluation_report["accepted"]
+                ),
+                "pipeline_stage": "model_evaluation"
+            })
+
+            # -----------------------------
+            # 6. Evaluation artifacts
+            # -----------------------------
+
+            mlflow.log_artifacts(
+                str(self.evaluation_dir),
+                artifact_path="evaluation"
+            )
+
+            # -----------------------------
+            # 7. Evaluation parameters
+            # -----------------------------
+
+            mlflow.log_dict(
+                self.params,
+                "evaluation/evaluation_config.json"
+            )
+
+            logger.info(
+                f"Evaluation logged to MLflow run: {run_id}"
+            )
 
     def run(self):
 
@@ -156,7 +317,15 @@ class ModelEvaluation:
 
         try:
 
-            # Identify the best candidate
+            self.evaluation_dir.mkdir(
+                parents=True,
+                exist_ok=True
+            )
+
+            # -----------------------------
+            # Load training report
+            # -----------------------------
+
             with open(
                 self.training_metrics_path,
                 "r",
@@ -165,105 +334,163 @@ class ModelEvaluation:
 
                 training_report = json.load(file)
 
-            best_model = training_report["best_candidate"]
+            best_candidate = training_report[
+                "best_candidate"
+            ]
+
+            run_info = training_report[
+                "mlflow_runs"
+            ][best_candidate]
+
+            run_id = run_info["run_id"]
+            model_uri = run_info["model_uri"]
 
             logger.info(
-                f"Evaluating candidate: {best_model}"
+                f"Evaluating candidate: {best_candidate}"
             )
 
-            # Load trained pipeline
+            # -----------------------------
+            # Load selected model
+            # -----------------------------
+
             model_path = (
-                self.model_dir / f"{best_model}.joblib"
+                self.model_dir
+                / f"{best_candidate}.joblib"
             )
 
             model = joblib.load(model_path)
 
-            # Load unseen test dataset
+            # -----------------------------
+            # Load held-out test dataset
+            # -----------------------------
+
             df = pd.read_csv(self.test_path)
 
             X_test = df.drop(columns=["Churn"])
             y_test = df["Churn"]
 
+            # -----------------------------
             # Generate predictions
-            threshold = self.params["prediction_threshold"]
+            # -----------------------------
 
             y_prob = model.predict_proba(X_test)[:, 1]
 
-            y_pred = (y_prob >= threshold).astype(int)
+            y_pred = (
+                y_prob >= self.prediction_threshold
+            ).astype(int)
 
+            # -----------------------------
             # Calculate evaluation metrics
+            # -----------------------------
+
             metrics = self.calculate_metrics(
                 y_test,
                 y_pred,
                 y_prob
             )
 
-            # Check production acceptance requirements
-            accepted, checks = self.check_thresholds(
-                metrics
+            # -----------------------------
+            # Acceptance checks
+            # -----------------------------
+
+            threshold_checks, accepted = (
+                self.check_thresholds(metrics)
             )
 
-            # Generate classification report
-            detailed_report = classification_report(
+            status = (
+                "ACCEPTED" if accepted else "REJECTED"
+            )
+
+            # -----------------------------
+            # Classification report
+            # -----------------------------
+
+            classification = classification_report(
                 y_test,
                 y_pred,
-                labels=[0, 1],
                 target_names=["No Churn", "Churn"],
                 output_dict=True,
                 zero_division=0
             )
 
             self.save_json(
-                detailed_report,
-                "classification_report.json"
+                classification,
+                self.evaluation_dir
+                / "classification_report.json"
             )
 
-            # Generate visual artifacts
+            # -----------------------------
+            # Generate evaluation graphs
+            # -----------------------------
+
             self.save_plots(
                 y_test,
                 y_pred,
                 y_prob
             )
 
-            # Generate final evaluation report
-            report = {
-                "model_name": best_model,
+            # -----------------------------
+            # Complete evaluation report
+            # -----------------------------
+
+            evaluation_report = {
+                "model_name": best_candidate,
+                "model_path": str(
+                    model_path.relative_to(PROJECT_ROOT)
+                ),
+                "mlflow_run_id": run_id,
+                "mlflow_model_uri": model_uri,
                 "test_samples": len(X_test),
-                "prediction_threshold": threshold,
+                "prediction_threshold": (
+                    self.prediction_threshold
+                ),
                 "metrics": metrics,
-                "threshold_checks": checks,
+                "threshold_checks": threshold_checks,
                 "accepted": accepted,
-                "status": (
-                    "ACCEPTED" if accepted else "REJECTED"
-                )
+                "status": status
             }
 
             self.save_json(
-                report,
-                "evaluation_report.json"
+                evaluation_report,
+                self.evaluation_dir
+                / "evaluation_report.json"
             )
 
-            for metric, value in metrics.items():
+            # -----------------------------
+            # Log evaluation to MLflow
+            # -----------------------------
+
+            self.log_evaluation(
+                run_id=run_id,
+                evaluation_report=evaluation_report
+            )
+
+            # -----------------------------
+            # Final logging
+            # -----------------------------
+
+            for name, value in metrics.items():
 
                 logger.info(
-                    f"{metric}: {value:.4f}"
+                    f"{name}: {value:.4f}"
                 )
 
             if accepted:
 
                 logger.info(
-                    "Model passed all acceptance thresholds"
+                    "Model ACCEPTED for registration"
                 )
 
             else:
 
                 logger.warning(
-                    "Model failed acceptance thresholds"
+                    "Model REJECTED: "
+                    "Acceptance thresholds not satisfied"
                 )
 
             logger.info("Model evaluation completed")
 
-            return report
+            return evaluation_report
 
         except Exception:
 

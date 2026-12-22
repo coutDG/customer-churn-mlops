@@ -47,3 +47,14 @@ class ConfigurationManager:
 
     def get_model_evaluation_params(self):
         return self.params["model_evaluation"]
+    
+    def get_model_registration_config(self):
+
+        return self.config["model_registration"]
+    
+    def get_model_serving_config(self):
+
+        return self.config["model_serving"]
+    def get_model_export_config(self):
+
+        return self.config["model_export"]
