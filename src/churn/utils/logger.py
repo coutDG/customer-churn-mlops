@@ -1,11 +1,6 @@
 import logging
-from pathlib import Path
 
-from churn.configuration import (
-    ConfigurationManager,
-    PROJECT_ROOT
-)
-
+from churn.configuration import PROJECT_ROOT, ConfigurationManager
 
 config = ConfigurationManager().get_logging_config()
 
@@ -18,12 +13,9 @@ logging.basicConfig(
     level=config["level"],
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
     handlers=[
-        logging.FileHandler(
-            log_dir / "pipeline.log",
-            encoding="utf-8"
-        ),
-        logging.StreamHandler()
-    ]
+        logging.FileHandler(log_dir / "pipeline.log", encoding="utf-8"),
+        logging.StreamHandler(),
+    ],
 )
 
 

@@ -1,38 +1,25 @@
-
 import json
 
 import mlflow
-
 from mlflow.tracking import MlflowClient
 
-from churn.configuration import (
-    ConfigurationManager,
-    PROJECT_ROOT
-)
-
-from churn.utils.logger import get_logger
-
+from churn.configuration import PROJECT_ROOT, ConfigurationManager
 from churn.utils.experiment_tracker import setup_mlflow
-
+from churn.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
 
 class ModelRegistration:
-
     def __init__(self, config):
 
-        self.evaluation_report_path = (
-            PROJECT_ROOT / config["evaluation_report_path"]
-        )
+        self.evaluation_report_path = PROJECT_ROOT / config["evaluation_report_path"]
 
         self.registration_report_path = (
             PROJECT_ROOT / config["registration_report_path"]
         )
 
-        self.registered_model_name = (
-            config["registered_model_name"]
-        )
+        self.registered_model_name = config["registered_model_name"]
 
         self.candidate_alias = config["candidate_alias"]
 
@@ -40,17 +27,9 @@ class ModelRegistration:
 
     def save_report(self, report):
 
-        self.registration_report_path.parent.mkdir(
-            parents=True,
-            exist_ok=True
-        )
+        self.registration_report_path.parent.mkdir(parents=True, exist_ok=True)
 
-        with open(
-            self.registration_report_path,
-            "w",
-            encoding="utf-8"
-        ) as file:
-
+        with open(self.registration_report_path, "w", encoding="utf-8") as file:
             json.dump(report, file, indent=4)
 
     def run(self):
@@ -58,28 +37,19 @@ class ModelRegistration:
         logger.info("Model registration started")
 
         try:
-
             # Load evaluation results
-            with open(
-                self.evaluation_report_path,
-                "r",
-                encoding="utf-8"
-            ) as file:
-
+            with open(self.evaluation_report_path, "r", encoding="utf-8") as file:
                 evaluation = json.load(file)
 
             # Acceptance gate
             if not evaluation["accepted"]:
-
-                logger.warning(
-                    "Model rejected. Registration skipped."
-                )
+                logger.warning("Model rejected. Registration skipped.")
 
                 report = {
                     "registered": False,
                     "status": "REJECTED",
                     "model_name": evaluation["model_name"],
-                    "reason": "Acceptance thresholds not met"
+                    "reason": "Acceptance thresholds not met",
                 }
 
                 self.save_report(report)
@@ -97,8 +67,7 @@ class ModelRegistration:
 
             # Register the accepted model
             model_version = mlflow.register_model(
-                model_uri=model_uri,
-                name=self.registered_model_name
+                model_uri=model_uri, name=self.registered_model_name
             )
 
             version = model_version.version
@@ -107,7 +76,7 @@ class ModelRegistration:
             client.set_registered_model_alias(
                 name=self.registered_model_name,
                 alias=self.candidate_alias,
-                version=version
+                version=version,
             )
 
             # Add model version metadata
@@ -115,22 +84,18 @@ class ModelRegistration:
                 "algorithm": evaluation["model_name"],
                 "source_run_id": run_id,
                 "evaluation_status": evaluation["status"],
-                "prediction_threshold": str(
-                    evaluation["prediction_threshold"]
-                )
+                "prediction_threshold": str(evaluation["prediction_threshold"]),
             }
 
             for name, value in evaluation["metrics"].items():
-
                 tags[f"test_{name}"] = str(value)
 
             for key, value in tags.items():
-
                 client.set_model_version_tag(
                     name=self.registered_model_name,
                     version=version,
                     key=key,
-                    value=value
+                    value=value,
                 )
 
             # Add description
@@ -141,37 +106,30 @@ class ModelRegistration:
                     f"Accepted customer churn model. "
                     f"Algorithm: {evaluation['model_name']}. "
                     f"Source run: {run_id}."
-                )
+                ),
             )
 
             # Save registration report
             report = {
                 "registered": True,
                 "status": "REGISTERED",
-                "registered_model_name": (
-                    self.registered_model_name
-                ),
+                "registered_model_name": (self.registered_model_name),
                 "algorithm": evaluation["model_name"],
                 "version": str(version),
                 "alias": self.candidate_alias,
                 "run_id": run_id,
                 "source_model_uri": model_uri,
                 "registered_model_uri": (
-                    f"models:/{self.registered_model_name}"
-                    f"/{version}"
+                    f"models:/{self.registered_model_name}/{version}"
                 ),
-                "prediction_threshold": (
-                    evaluation["prediction_threshold"]
-                ),
-                "metrics": evaluation["metrics"]
+                "prediction_threshold": (evaluation["prediction_threshold"]),
+                "metrics": evaluation["metrics"],
             }
 
             self.save_report(report)
 
             logger.info(
-                "Registered model: %s, version: %s",
-                self.registered_model_name,
-                version
+                "Registered model: %s, version: %s", self.registered_model_name, version
             )
 
             logger.info("Model registration completed")
@@ -179,18 +137,14 @@ class ModelRegistration:
             return report
 
         except Exception:
-
             logger.exception("Model registration failed")
 
             raise
 
 
 if __name__ == "__main__":
-
     config = ConfigurationManager()
 
-    registration = ModelRegistration(
-        config.get_model_registration_config()
-    )
+    registration = ModelRegistration(config.get_model_registration_config())
 
     registration.run()

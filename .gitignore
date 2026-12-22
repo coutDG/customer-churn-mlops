@@ -54,3 +54,5 @@ dist/
 # Operating system
 .DS_Store
 Thumbs.db
+
+coverage.xml

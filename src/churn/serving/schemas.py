@@ -1,20 +1,13 @@
-
 from typing import Literal
 
-from pydantic import BaseModel, Field, ConfigDict
-
+from pydantic import BaseModel, ConfigDict, Field
 
 YesNo = Literal["Yes", "No"]
 
-InternetOption = Literal[
-    "Yes",
-    "No",
-    "No internet service"
-]
+InternetOption = Literal["Yes", "No", "No internet service"]
 
 
 class CustomerInput(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     gender: Literal["Male", "Female"]
@@ -29,17 +22,9 @@ class CustomerInput(BaseModel):
 
     PhoneService: YesNo
 
-    MultipleLines: Literal[
-        "Yes",
-        "No",
-        "No phone service"
-    ]
+    MultipleLines: Literal["Yes", "No", "No phone service"]
 
-    InternetService: Literal[
-        "DSL",
-        "Fiber optic",
-        "No"
-    ]
+    InternetService: Literal["DSL", "Fiber optic", "No"]
 
     OnlineSecurity: InternetOption
 
@@ -53,11 +38,7 @@ class CustomerInput(BaseModel):
 
     StreamingMovies: InternetOption
 
-    Contract: Literal[
-        "Month-to-month",
-        "One year",
-        "Two year"
-    ]
+    Contract: Literal["Month-to-month", "One year", "Two year"]
 
     PaperlessBilling: YesNo
 
@@ -65,22 +46,15 @@ class CustomerInput(BaseModel):
         "Electronic check",
         "Mailed check",
         "Bank transfer (automatic)",
-        "Credit card (automatic)"
+        "Credit card (automatic)",
     ]
 
-    MonthlyCharges: float = Field(
-        ge=0,
-        allow_inf_nan=False
-    )
+    MonthlyCharges: float = Field(ge=0, allow_inf_nan=False)
 
-    TotalCharges: float | None = Field(
-        ge=0,
-        allow_inf_nan=False
-    )
+    TotalCharges: float | None = Field(ge=0, allow_inf_nan=False)
 
 
 class PredictionResponse(BaseModel):
-
     prediction: Literal[0, 1]
 
     churn_probability: float = Field(ge=0, le=1)
@@ -91,15 +65,10 @@ class PredictionResponse(BaseModel):
 
 
 class BatchPredictionRequest(BaseModel):
-
-    customers: list[CustomerInput] = Field(
-        min_length=1,
-        max_length=100
-    )
+    customers: list[CustomerInput] = Field(min_length=1, max_length=100)
 
 
 class BatchPredictionResponse(BaseModel):
-
     predictions: list[PredictionResponse]
 
     total_predictions: int

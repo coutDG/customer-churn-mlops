@@ -1,0 +1,9 @@
+pytest
+pytest-cov
+ruff
+httpx
+fastapi
+pydantic>=2,<3
+numpy
+pandas
+joblib
