@@ -1,0 +1,50 @@
+# Git
+.git/
+.github/
+
+# Virtual environment
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+
+# Secrets
+.env
+.env.*
+
+# MLflow
+mlflow_storage/
+mlruns/
+mlartifacts/
+mlflow.db*
+
+# DVC
+.dvc/
+.dvcignore
+dvc.yaml
+dvc.lock
+
+# ML data and artifacts
+data/
+artifacts/
+deployment/
+*.joblib
+*.pkl
+*.csv
+
+# Development files
+notebooks/
+tests/
+logs/
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+
+# IDE
+.vscode/
+.idea/

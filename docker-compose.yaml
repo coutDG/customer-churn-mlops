@@ -1,0 +1,48 @@
+services:
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+
+    image: churn-backend:local
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    environment:
+      MODEL_DIR: /app/models
+
+    volumes:
+      - ./deployment/models:/app/models:ro
+
+    restart: unless-stopped
+
+    networks:
+      - churn-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+
+    image: churn-frontend:local
+
+    ports:
+      - "127.0.0.1:8501:8501"
+
+    environment:
+      API_BASE_URL: http://backend:8000
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+    networks:
+      - churn-network
+
+networks:
+  churn-network:
+    driver: bridge

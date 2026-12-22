@@ -1,8 +1,8 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 
-from churn.configuration import ConfigurationManager
 from churn.serving.model_loader import ModelLoader
 from churn.serving.predictor import Predictor
 from churn.serving.schemas import (
@@ -11,9 +11,14 @@ from churn.serving.schemas import (
     CustomerInput,
     PredictionResponse,
 )
-from churn.utils.logger import get_logger
 
-logger = get_logger(__name__)
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+)
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -21,9 +26,7 @@ async def lifespan(app: FastAPI):
 
     logger.info("Starting inference server")
 
-    config = ConfigurationManager()
-
-    loader = ModelLoader(config.get_model_serving_config())
+    loader = ModelLoader()
 
     model, metadata = loader.load()
 
@@ -37,12 +40,12 @@ async def lifespan(app: FastAPI):
     finally:
         app.state.predictor = None
 
-        logger.info("Inference server shutting down")
+        logger.info("Inference server stopped")
 
 
 app = FastAPI(
     title="Customer Churn Prediction API",
-    description="ML-powered customer churn prediction",
+    description="Customer churn inference service",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -50,10 +53,17 @@ app = FastAPI(
 
 def get_predictor(request: Request):
 
-    predictor = getattr(request.app.state, "predictor", None)
+    predictor = getattr(
+        request.app.state,
+        "predictor",
+        None,
+    )
 
     if predictor is None:
-        raise HTTPException(status_code=503, detail="Model is not ready")
+        raise HTTPException(
+            status_code=503,
+            detail="Model is not ready",
+        )
 
     return predictor
 
@@ -61,13 +71,18 @@ def get_predictor(request: Request):
 @app.get("/")
 def root():
 
-    return {"service": "Customer Churn Prediction API", "version": "1.0.0"}
+    return {
+        "service": "Customer Churn Prediction API",
+        "version": "1.0.0",
+    }
 
 
 @app.get("/health")
 def health():
 
-    return {"status": "healthy"}
+    return {
+        "status": "healthy",
+    }
 
 
 @app.get("/ready")
@@ -75,7 +90,10 @@ def readiness(request: Request):
 
     predictor = get_predictor(request)
 
-    return {"status": "ready", "model_version": predictor.version}
+    return {
+        "status": "ready",
+        "model_version": predictor.version,
+    }
 
 
 @app.get("/model/info")
@@ -83,25 +101,45 @@ def model_info(request: Request):
 
     predictor = get_predictor(request)
 
-    return predictor.metadata
+    return {
+        "model_name": predictor.metadata["model_name"],
+        "model_version": predictor.version,
+        "algorithm": predictor.metadata["algorithm"],
+        "prediction_threshold": predictor.threshold,
+    }
 
 
-@app.post("/predict", response_model=PredictionResponse)
-def predict(customer: CustomerInput, request: Request):
+@app.post(
+    "/predict",
+    response_model=PredictionResponse,
+)
+def predict(
+    customer: CustomerInput,
+    request: Request,
+):
 
     predictor = get_predictor(request)
 
     try:
         return predictor.predict(customer)
 
-    except Exception:
+    except Exception as error:
         logger.exception("Prediction failed")
 
-        raise HTTPException(status_code=500, detail="Prediction failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Prediction failed",
+        ) from error
 
 
-@app.post("/predict/batch", response_model=BatchPredictionResponse)
-def predict_batch(payload: BatchPredictionRequest, request: Request):
+@app.post(
+    "/predict/batch",
+    response_model=BatchPredictionResponse,
+)
+def predict_batch(
+    payload: BatchPredictionRequest,
+    request: Request,
+):
 
     predictor = get_predictor(request)
 
@@ -109,10 +147,14 @@ def predict_batch(payload: BatchPredictionRequest, request: Request):
         predictions = predictor.predict_batch(payload.customers)
 
         return BatchPredictionResponse(
-            predictions=predictions, total_predictions=len(predictions)
+            predictions=predictions,
+            total_predictions=len(predictions),
         )
 
-    except Exception:
+    except Exception as error:
         logger.exception("Batch prediction failed")
 
-        raise HTTPException(status_code=500, detail="Batch prediction failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Batch prediction failed",
+        ) from error
